@@ -1,0 +1,33 @@
+{
+  "title": "夜班",
+  "episode": 1,
+  "cast": {
+    "安祺": {
+      "preset": "tide"
+    },
+    "小岳": {
+      "preset": "pier"
+    }
+  },
+  "lines": [
+    {
+      "id": "night_01",
+      "speaker": "安祺",
+      "text": "最後一班船開了嗎？"
+    },
+    {
+      "id": "night_02",
+      "speaker": "小岳",
+      "text": "還沒，我在等你。",
+      "reading": "还没，我在等你。",
+      "phone": true,
+      "gap_ms": 250
+    },
+    {
+      "id": "night_03",
+      "speaker": "安祺",
+      "text": "那你回頭看。",
+      "gap_ms": 380
+    }
+  ]
+}

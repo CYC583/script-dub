@@ -1,0 +1,42 @@
+# Generated speech, private scripts and local caches are excluded by default.
+# Keep a narrow list of distributable source paths at the repo root.
+/*
+!/.gitignore
+!/README.md
+!/SKILL.md
+!/LICENSE
+!/agents/
+!/scripts/
+!/references/
+!/tests/
+agents/*
+!agents/openai.yaml
+scripts/*
+!scripts/*.py
+!scripts/review.html
+!scripts/models.json
+!scripts/requirements.txt
+references/*
+!references/voices.json
+!references/demo.json
+!references/run.md
+tests/*
+!tests/test_*.py
+!tests/benchmark.py
+
+# Never store model files, recordings or credentials here.
+.env*
+*.wav
+*.m4a
+*.mp3
+*.flac
+*.onnx
+*.safetensors
+*.srt
+*.pem
+*.key
+.DS_Store
+__pycache__/
+.venv/
+.pytest_cache/
+*.part

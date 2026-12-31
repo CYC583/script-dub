@@ -1,0 +1,7 @@
+interface:
+  display_name: "劇本配音"
+  short_description: "用劇本和角色設定在 Mac 本機製作多角色中文配音，固定聲線並校對台詞"
+  default_prompt: "請用 $script-dub 幫這份劇本配音，依角色設定設計聲線，輸出完整對白、逐句音檔與繁體中文字幕。"
+
+policy:
+  allow_implicit_invocation: true

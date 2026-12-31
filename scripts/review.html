@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="逐句比較配音版本，在本機選聲並匯出評選結果。">
+<title>逐句盲聽 | Script Dub</title>
+<style>
+/* Hallmark: Script Dub, local studio cue sheet. */
+/* Critique: keep the line and the playback controls on the same page. */
+:root{
+  --paper:#f9f7ef; --ink:#162826; --soft:#4b5d59; --rule:#c3cdc6;
+  --green:#006253; --tint:#dbeee5; --white:#fbfffa; --warn:#9a3017;
+  --ui:system-ui,"PingFang TC",sans-serif;
+  --print:"Songti TC","Noto Serif CJK TC",serif; --time:ui-monospace,monospace;
+  color:var(--ink);background:var(--paper);font:1rem/1.55 var(--ui);
+  accent-color:var(--green);scrollbar-color:var(--soft) var(--paper)
+}
+html,body{overflow-x:clip}
+*{box-sizing:border-box}
+::selection{background:var(--green);color:var(--white)}
+body{width:min(940px,92%);margin:0 auto 2rem}
+header,footer,.line,.tools,nav,.choices,.clip{display:flex;align-items:center;gap:12px}
+header,footer,.line{justify-content:space-between}
+header{padding:24px 0;border-bottom:2px solid}
+header strong{font:700 1.25rem var(--time);letter-spacing:-.04em}
+small,label,p,#speaker{color:var(--soft)}
+small,.tools,p,label{font-size:.92rem}
+main{display:grid;grid-template-columns:160px minmax(0,1fr);gap:5%;padding:40px 0}
+#rail{padding-right:20px;border-right:1px solid var(--rule)}
+nav{display:block;max-height:52vh;overflow:auto;margin-top:12px}
+nav button{display:block;text-align:left;width:100%;border:0;padding:8px 12px;font:1rem var(--time)}
+nav button[aria-current=true]{box-shadow:inset 3px 0 var(--green);background:var(--tint)}
+.mark{float:right}
+#progress,#uid,time{font: .9rem var(--time);font-variant-numeric:tabular-nums}
+#uid{color:var(--soft)}
+#title,#speaker,#uid,h1{overflow-wrap:anywhere;min-width:0}
+#title{margin:0;font-size:1rem}
+#speaker{font-weight:600}
+h1{text-wrap:balance;margin:16px 0 28px;font:700 clamp(1.65rem,4vw,2.4rem)/1.46 var(--print);white-space:pre-line}
+button{font:600 .95rem var(--ui);color:var(--green);background:transparent;border:1px solid var(--green);border-radius:5px;min-height:44px;min-width:44px;cursor:pointer;padding:8px 16px}
+button:enabled:hover{background:var(--tint);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:enabled:active{box-shadow:inset 0 0 0 2px var(--ink)}
+button:disabled{border-color:var(--rule);color:var(--soft);cursor:default}
+#save:enabled,button[aria-pressed=true]{background:var(--green);color:var(--white)}
+.clip{border-top:1px solid var(--rule);padding:16px 0}
+.play{display:flex;gap:8px;align-items:center;background:transparent;border:0;padding:8px 2px;color:var(--ink)}
+.letter{font:700 1.35rem var(--time)}
+.icon{width:1.15em;color:var(--green)}
+.bars{position:relative;display:flex;flex:1;align-items:center;gap:1px;height:52px;min-width:0}
+.bars i{flex:1;background:var(--soft);min-height:2px}
+.bars i.on{background:var(--green);opacity:.55}
+.bars::after{content:"";position:absolute;inset-block:0;left:var(--at,0%);width:2px;background:var(--green);opacity:0;pointer-events:none}
+.live .bars::after,.bars:focus-within::after{opacity:1}
+.bars:focus-within{outline:3px solid var(--warn);outline-offset:2px}
+input[type=range]{position:absolute;inset:0;opacity:0;cursor:ew-resize;width:100%;height:100%;margin:0}
+.live .letter,.live time{color:var(--green)}
+#guide{font-size:.84rem;margin:0 0 16px}
+@media(pointer:coarse){#keys{display:none}}
+.choices{flex-wrap:wrap;margin-top:16px}
+.choices button{flex:1}
+.tools{margin-left:auto}
+footer{border-top:1px solid var(--rule);padding:16px 0;flex-wrap:wrap}
+p{margin:12px 0}
+#error{color:var(--warn)}
+@media(max-width:680px){
+  main{display:block;padding:16px 0 24px}
+  header{padding:16px 0}
+  #rail{border:0;padding:0;margin-bottom:20px}
+  #rail label{display:none}
+  nav{display:flex;gap:8px;margin:0;padding:4px;overflow:auto}
+  nav button{flex:0 0 auto;width:auto;white-space:nowrap}
+  .mark{padding-left:4px}
+  .clip{gap:8px;padding:8px 0}
+  .play{gap:8px}
+  button{padding:8px 12px}
+  footer{gap:12px 8px}
+  .tools{gap:8px}
+  time{font-size:.8rem}
+  .bars{gap:0}
+  .bars i:nth-child(odd){margin-right:1px}
+  #save{width:100%}
+  h1{margin:12px 0 16px}
+}
+</style>
+<header><strong>Script Dub</strong><span id="mode">逐句盲聽</span></header>
+<noscript>這份試聽檔需要 JavaScript。請用瀏覽器開啟，不需要網路。</noscript>
+<main>
+  <aside id="rail"><label>台詞順序</label><nav aria-label="選擇台詞" id="nav"></nav></aside>
+  <section>
+    <p id="title"></p>
+    <div class="line"><span id="speaker"></span><span id="uid"></span></div>
+    <h1 id="line"></h1>
+    <p id="guide">拖曳波形可定位，切換版本會接著播。<span id="keys">數字鍵試聽，方向鍵換句，空白鍵暫停。</span></p>
+    <div id="clips"></div>
+    <div class="choices" id="choices"></div>
+    <p id="hint" aria-live="polite"></p>
+    <p id="error" role="alert"></p>
+  </section>
+</main>
+<footer>
+  <span id="progress"></span>
+  <div class="tools"><button id="prev">上一句</button><button id="next">下一句</button></div>
+  <button id="save" disabled>下載評選單</button>
+</footer>
+<small>音訊內嵌在這份檔案中。完成所有選擇後，請先下載評選單再關閉。</small>
+<script>
+'use strict';
+const data = /*PAYLOAD*/null;
+const $ = id => document.getElementById(id);
+const votes = Object.create(null);
+const duel = data && data.mode === 'duel';
+let pos = 0, player, trigger, dirty = false, frame;
+function button(parent, text, callback) {
+  const el = document.createElement('button');
+  el.textContent = text;
+  el.onclick = callback;
+  parent.append(el);
+  return el;
+}
+function stop() {
+  if (!player) return;
+  player.pause();
+  cancelAnimationFrame(frame);
+  trigger.querySelector('.icon').textContent = '▶';
+  trigger.setAttribute('aria-label', '播放版本 ' + trigger.dataset.code);
+  const box = trigger.parentElement;
+  box.classList.remove('live');
+  box.querySelector('time').textContent = box.dataset.duration + ' s';
+  box.querySelectorAll('i').forEach(b => b.classList.remove('on'));
+  box.querySelector('input').value = 0;
+  box.querySelector('.bars').style.setProperty('--at','0%');
+  player = null;
+  trigger = null;
+}
+function play(clip, el, seek) {
+  const box = el.parentElement;
+  const graph = box.querySelector('.bars');
+  const bars = graph.querySelectorAll('i');
+  const slider = graph.querySelector('input');
+  if (el === trigger) {
+    if (seek !== undefined) {
+      player.currentTime = seek * clip.seconds;
+      return;
+    }
+    if (player.paused) player.play().catch(() => { $('error').textContent = '請再按一次播放。'; });
+    else player.pause();
+    return;
+  }
+  const at = seek ?? (player && player.duration ? player.currentTime / player.duration : 0);
+  stop();
+  $('error').textContent = '';
+  const audio = new Audio('data:audio/wav;base64,' + clip.wav);
+  player = audio;
+  trigger = el;
+  box.classList.add('live');
+  audio.currentTime = Math.min(at,.999) * clip.seconds;
+  function paint() {
+    if (player !== audio) return;
+    const ratio = audio.currentTime / (audio.duration || clip.seconds);
+    graph.style.setProperty('--at', ratio*100 + '%');
+    slider.value = Math.round(ratio*1000);
+    slider.setAttribute('aria-valuetext', audio.currentTime.toFixed(2)+' 秒');
+    box.querySelector('time').textContent = audio.currentTime.toFixed(2)+' s';
+    bars.forEach((b,i) => b.classList.toggle('on',i/bars.length < ratio));
+  }
+  function tick() {
+    paint();
+    if (audio === player && !audio.paused) frame = requestAnimationFrame(tick);
+  }
+  audio.onseeked = paint;
+  audio.onplay = () => {
+    if (audio !== player) return;
+    el.querySelector('.icon').textContent = 'Ⅱ';
+    el.setAttribute('aria-label', '暫停版本 ' + el.dataset.code);
+    cancelAnimationFrame(frame);
+    tick();
+  };
+  audio.onpause = () => {
+    if (audio !== player) return;
+    el.querySelector('.icon').textContent = '▶';
+    el.setAttribute('aria-label', '繼續版本 ' + el.dataset.code);
+  };
+  audio.onended = () => { if (audio === player) stop(); };
+  audio.play().catch(err => {
+    if (audio !== player || err.name === 'AbortError' && audio.paused) return;
+    stop();
+    $('error').textContent = '無法播放。請用支援 WAV 的瀏覽器開啟原始 HTML 檔。';
+  });
+}
+function update() {
+  const current = votes[data.rows[pos].id];
+  let label = '';
+  document.querySelectorAll('[data-choice]').forEach(b => {
+    const active = b.dataset.choice === current;
+    b.setAttribute('aria-pressed',String(active));
+    if (active) label = b.textContent;
+  });
+  const count = Object.keys(votes).length;
+  $('progress').textContent = '已選 ' + count + ' / ' + data.rows.length;
+  $('hint').textContent = label ? '已選擇「' + label + '」，隨時可以更改。' : '逐一播放，再選最符合這句話的版本。';
+  $('save').disabled = count !== data.rows.length;
+  [...$('nav').children].forEach((b,i) => {
+    b.setAttribute('aria-current',String(i===pos));
+    b.lastChild.textContent = votes[data.rows[i].id] ? '✓' : '';
+  });
+}
+function choice(parent,text,code) {
+  const b = button(parent,text,() => {
+    votes[data.rows[pos].id] = code;
+    dirty = true;
+    update();
+  });
+  b.dataset.choice = code;
+}
+function show(i) {
+  stop();
+  pos = i;
+  const row = data.rows[i];
+  $('line').textContent = row.text.replaceAll('|','\n');
+  $('speaker').textContent = row.speaker;
+  $('uid').textContent = row.id;
+  $('prev').disabled = !pos;
+  $('next').disabled = pos === data.rows.length-1;
+  $('error').textContent = '';
+  $('clips').replaceChildren();
+  $('choices').replaceChildren();
+  row.clips.forEach((clip,j) => {
+    const code = 'ABCDE'[j];
+    const div = document.createElement('div');
+    div.className = 'clip';
+    $('clips').append(div);
+    const b = button(div,'',() => play(clip,b));
+    b.className = 'play';
+    b.dataset.code = code;
+    b.setAttribute('aria-label', '播放版本 ' + code);
+    b.innerHTML = '<span class="letter"></span><span class="icon">▶</span>';
+    b.firstChild.textContent = code;
+    const graph = document.createElement('span');
+    graph.className = 'bars';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = 0;
+    slider.max = 1000;
+    slider.value = 0;
+    slider.setAttribute('aria-label', '定位版本 ' + code);
+    slider.setAttribute('aria-valuetext', '0 秒');
+    slider.oninput = () => play(clip,b,slider.valueAsNumber / 1000);
+    graph.append(slider);
+    const time = document.createElement('time');
+    div.dataset.duration = clip.seconds.toFixed(2);
+    time.textContent = div.dataset.duration + ' s';
+    div.append(graph,time);
+    clip.bars.forEach(v => {
+      const bar = document.createElement('i');
+      bar.style.height = v + '%';
+      graph.append(bar);
+    });
+    choice(div,'選 ' + code,code);
+  });
+  const options = duel ? [['平手','tie'],['都不採用','neither']] : [['保留原選擇','keep'],['這句重錄','redo']];
+  options.forEach(([label,code]) => choice($('choices'),label,code));
+  update();
+  $('nav').children[pos].scrollIntoView({block:'nearest',inline:'nearest'});
+}
+$('prev').onclick = () => show(pos-1);
+$('next').onclick = () => show(pos+1);
+document.addEventListener('keydown',e => {
+  if (!data || e.target.tagName === 'INPUT' || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+  const buttons = document.querySelectorAll('.play');
+  if (/^[1-5]$/.test(e.key)) buttons[Number(e.key)-1]?.click();
+  else if (e.key === 'ArrowLeft') $('prev').click();
+  else if (e.key === 'ArrowRight') $('next').click();
+  else if (e.code === 'Space' && (e.target.tagName !== 'BUTTON' || e.target === trigger)) {
+    e.preventDefault();
+    (trigger || buttons[0]).click();
+  }
+});
+$('save').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({session:data.session,votes})],{type:'application/json'}));
+  link.download = 'votes-' + data.session + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),30000);
+  dirty = false;
+  $('hint').textContent = '已要求下載，請確認評選單已存好再離開。';
+};
+window.addEventListener('beforeunload',e => {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+});
+if (data) {
+  $('mode').textContent = duel ? '同稿盲聽' : '逐句選聲';
+  $('title').textContent = data.title;
+  data.rows.forEach((row,i) => {
+    const b = button($('nav'),String(i+1).padStart(2,'0'),() => show(i));
+    const mark = document.createElement('span');
+    mark.className = 'mark';
+    b.append(mark);
+  });
+  show(0);
+} else {
+  $('error').textContent = '這是空白範本。請先用 listen.py 產生試聽頁。';
+}
+</script>
+</html>
