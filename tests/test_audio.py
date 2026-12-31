@@ -65,13 +65,24 @@ class AudioTest(unittest.TestCase):
             seeds.append(seed)
             return tone()
         profile = dict(seed=2**32-1,sample='誰在說話')
-        with patch.object(perform,'assess',side_effect=[dict(asr='',similarity=0),dict(asr='誰在說話',similarity=1)]):
+        with patch.object(perform,'assess',side_effect=[dict(asr='誰在說話',language='yue',similarity=1),
+                                                        dict(asr='誰在說話',language='zh',similarity=1)]):
             _,info = perform.audition(generate,profile,None,'角色')
         self.assertEqual(seeds,[2**32-1,0])
         self.assertEqual(info['actual_seed'],0)
         self.assertEqual(info['seed'],profile['seed'])
         with self.assertRaisesRegex(ValueError,'三次'):
             perform.audition(lambda _:np.zeros(6000),profile,None,'角色')
+
+    def test_language_tag_matters_even_when_words_match(self):
+        scores = {}
+        for language in ('zh','yue'):
+            with patch.object(perform,'listen',return_value=('回頭看',language)):
+                scores[language] = perform.assess(None,tone(),'回頭看',0,4.7)
+        self.assertEqual(scores['yue']['similarity'],1)
+        self.assertIn('語言待聽辨',scores['yue']['flags'])
+        self.assertNotIn('語言待聽辨',scores['zh']['flags'])
+        self.assertGreater(scores['zh']['score'],scores['yue']['score'])
 
     def test_remix_validates_takes_but_never_calls_models(self):
         work = self.root/'work'

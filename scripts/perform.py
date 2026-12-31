@@ -63,7 +63,7 @@ def recognizer(models):
     src = models/'asr'
     return sherpa_onnx.OfflineRecognizer.from_sense_voice(
         model=str(src/'model.int8.onnx'), tokens=str(src/'tokens.txt'), num_threads=2,
-        language='zh', use_itn=False,debug=False)
+        language='auto', use_itn=False,debug=False)
 
 
 def listen(rec,x):
@@ -71,11 +71,11 @@ def listen(rec,x):
     st = rec.create_stream()
     st.accept_waveform(16000,samples)
     rec.decode_stream(st)
-    return re.sub('<[|].*?[|]>', '', st.result.text).strip()
+    return re.sub('<[|].*?[|]>', '', st.result.text).strip(), st.result.lang.strip('<|>')
 
 
 def assess(rec,x,expected,anchor,rate):
-    heard = listen(rec,x)
+    heard,language = listen(rec,x)
     truth = phonetic(expected)
     same = SequenceMatcher(None,truth,phonetic(heard),autojunk=False).ratio()
     hz = pitch(x)
@@ -86,6 +86,9 @@ def assess(rec,x,expected,anchor,rate):
     clipped = bool(np.mean(np.abs(x)>.98)>.005)
     value = 4.85*same-penalty-min(1.23,drift*.43)-int(not hz)-.39*clipped
     flags = []
+    if language != 'zh':
+        flags.append('語言待聽辨')
+        value -= 2
     if not heard or same < .9999:
         flags.append('發音待聽辨')
     if ratio < .57 or ratio > 1.95:
@@ -94,7 +97,7 @@ def assess(rec,x,expected,anchor,rate):
         flags.append('音高待聽辨')
     if clipped:
         flags.append('可能削波')
-    return dict(asr=heard, similarity=round(same,4), hz=hz, seconds=round(duration,4),
+    return dict(asr=heard, language=language, similarity=round(same,4), hz=hz, seconds=round(duration,4),
                 score=round(value,5),flags=flags)
 
 
@@ -158,9 +161,9 @@ def audition(generate,profile,rec,name):
         except ValueError:
             continue
         qa = assess(rec,dry,profile['sample'],0,4.7)
-        if qa['asr'] and qa['similarity'] >= .66:
+        if qa['language']=='zh' and qa['asr'] and qa['similarity'] >= .66:
             return raw,dict(**profile,**qa,actual_seed=seed)
-    raise ValueError(f'{name} 三次試音皆無法對齊，請檢查試音稿及聲音設定')
+    raise ValueError(f'{name} 三次試音皆無法確認為華語或對齊原稿，請檢查試音稿及聲音設定')
 
 
 def design(job,root,models,rec):
@@ -168,7 +171,9 @@ def design(job,root,models,rec):
     refs = {}
     for name, data_in in job['cast'].items():
         profile = {k:v for k,v in data_in.items() if k!='ref_text'}
-        sig = key(['design-1',SPEC['design']['revision'],profile])
+        profile['sample'] = normalize(profile['sample'])
+        profile['direction'] = '用普通话说话，' + normalize(profile['direction'])
+        sig = key(['mandarin-design-2',SPEC['design']['revision'],profile])
         file = root/'voices'/f'{sig}.wav'
         data = saved(file,profile)
         if data is None:
@@ -184,7 +189,7 @@ def design(job,root,models,rec):
                 return signal(seq)
             raw,info = audition(generate,profile,rec,name)
             data = save(file,raw,info)
-        words = data_in.get('ref_text',profile['sample'])
+        words = normalize(data_in.get('ref_text',profile['sample']))
         if 'ref_text' in data_in:
             # Preserve the original audition even if it pronounced a word differently.
             if SequenceMatcher(None,phonetic(words),phonetic(profile['sample'])).ratio() < .66:
@@ -201,9 +206,9 @@ def candidates(job, root, models, refs, rec, batch):
     for line in job['lines']:
         name = line['speaker']
         profile = refs[name]
-        reading = line['reading'] or normalize(line['text'])
+        reading = normalize(line['reading'] or line['text'])
         for i in range(1,job['variants']+1):
-            sig = key(['base-1',SPEC['base']['revision'],job['episode'],line['id'],reading,
+            sig = key(['mandarin-base-2',SPEC['base']['revision'],job['episode'],line['id'],reading,
                        profile['sha256'],profile['ref_text'],line['temperature'],line['retake'],i])
             path = root/'takes'/f'{sig}.wav'
             data = saved(path,dict(number=i,reading=reading,temperature=line['temperature']))
