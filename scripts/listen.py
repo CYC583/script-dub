@@ -101,6 +101,8 @@ def make(job, dest, *, export=None, pair=None, ids=None):
         answer['lookup'][uid] = lookup
         page['rows'].append(dict(id=uid,speaker=row['speaker'],text=row['text'],clips=clips))
     template = Path(__file__).with_name('review.html').read_text(encoding='utf8')
+    logo = Path(__file__).resolve().parents[1]/'docs/script-dub.svg'
+    template = template.replace('LOGO_BASE64',base64.b64encode(logo.read_bytes()).decode('ascii'))
     html = template.replace('/*PAYLOAD*/null',encoded(page).replace('<',r'\u003c'))
     dest.mkdir(mode=0o700)
     (dest/'key.json').write_text(encoded(answer)+'\n',encoding='utf8')

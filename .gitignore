@@ -5,6 +5,13 @@
 !/README.md
 !/SKILL.md
 !/LICENSE
+!/CONTRIBUTING.md
+!/docs/
+docs/*
+!docs/script-dub.svg
+!docs/stack.svg
+!docs/listening.png
+!docs/benchmarks.md
 !/agents/
 !/scripts/
 !/references/

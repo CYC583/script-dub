@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="464" height="23" viewBox="0 0 464 23" role="img" aria-label="Apple Silicon · Qwen3-TTS · Codex · MIT">
+  <defs><clipPath id="corners">
+    <rect width="144" height="23" rx="4"/><rect x="151" width="132" height="23" rx="4"/>
+    <rect x="290" width="91" height="23" rx="4"/><rect x="388" width="76" height="23" rx="4"/>
+  </clipPath></defs>
+  <g clip-path="url(#corners)">
+    <path fill="#34404B" d="M0 0h464v23H0z"/>
+    <path fill="#17666B" d="M52 0h92v23H52z"/>
+    <path fill="#31539F" d="M196 0h87v23h-87z"/>
+    <path fill="#65508F" d="M333 0h48v23h-48z"/>
+    <path fill="#15734C" d="M432 0h32v23h-32z"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,Arial,sans-serif" font-size="11" text-anchor="middle">
+    <text x="26" y="15.5">macOS</text><text x="98" y="15.5">Apple Silicon</text>
+    <text x="173.5" y="15.5">Voice</text><text x="239.5" y="15.5">Qwen3-TTS</text>
+    <text x="311.5" y="15.5">Skill</text><text x="357" y="15.5">Codex</text>
+    <text x="410" y="15.5">License</text><text x="448" y="15.5">MIT</text>
+  </g>
+</svg>

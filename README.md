@@ -1,6 +1,30 @@
-# Script Dub
+<p align="center">
+  <img src="docs/script-dub.svg" width="96" height="96" alt="Script Dub">
+</p>
 
-**替中文劇本配音，讓導演能聽過再選。** 在 Apple Silicon Mac 上，把一份劇本和角色設定做成多角色對白、逐句 WAV 和繁體中文字幕。可以交給 Codex 操作，也能直接用 Python 執行。
+<h1 align="center">Script Dub</h1>
+
+<p align="center"><strong>同一句，聽三種演法。只重錄你想改的那一句。</strong></p>
+
+<p align="center">在 Mac 上完成多角色華語配音、逐句盲聽與繁體字幕。支援 Codex 和命令列。</p>
+
+<p align="center">
+  <strong><a href="#start">快速開始</a>　·　<a href="references/demo.json">雙人範例</a>　·　<a href="references/run.md">配音手冊</a>　·　<a href="docs/benchmarks.md">實測結果</a></strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="docs/stack.svg" width="464" alt="macOS Apple Silicon、Qwen3-TTS、Codex、MIT"></a>
+</p>
+
+---
+
+**Script Dub** 把劇本和角色設定變成一份能逐句修改的錄音。每個角色先試音，再用同一段乾聲配完整集。每句可產生 2 至 5 個版本，讓你先聽表演，自己選擇，或交給本機辨識器初選。
+
+[![《夜班》實際試聽畫面。切換三個版本，沿用相對播放位置，再匯出選擇。](docs/listening.png)](references/run.md#listen)
+
+<p align="center"><sub>《夜班》實際選聲畫面。拖曳波形找位置，按 1、2、3 切換演法。</sub></p>
+
+## 在同一句上試三種演法
 
 > **安祺**　最後一班船開了嗎？
 >
@@ -10,9 +34,16 @@
 
 想讓第三句聽起來像一個驚喜？先盲聽安祺的三種讀法。選定後保留前兩句，用檔案比對確認它們連一個位元組都沒有變。改天要把回答延後半秒，也可以直接重混。
 
-[試用錄音單](references/demo.json)　[角色設定](references/voices.json)　[完整操作手冊](references/run.md)　[Agent Skill](SKILL.md)　[MIT 授權](LICENSE)
+| 想做的事 | 怎麼做 |
+| --- | --- |
+| 讓劇中人一直用同一個聲音 | 保留[角色表](references/voices.json)與工作區中的試音，續集可以接著用。 |
+| 人名照原稿顯示，讀音另外指定 | 用整部作品共用的讀音表，或只替一行填入發音稿。 |
+| 換一種情緒，保留前後兩句 | 在離線盲聽頁挑另一個版本，或標記那一句重錄。 |
+| 確認改動範圍 | 比對逐句 WAV、混音左右聲道、停頓和字幕時間。 |
 
-## 給創作者
+<a id="start"></a>
+
+## 快速開始
 
 如果你已安裝 Codex，將這個資料夾當作一個完整 Skill。首次安裝可執行以下指令。若已經有同名技能或自訂角色，保留它們，另行下載並依手冊使用 CLI。
 
@@ -26,7 +57,7 @@ git clone https://github.com/CYC583/script-dub.git "${CODEX_HOME:-$HOME/.codex}/
 
 下次可以接著說「把最後一句改用第二版，前面不要動。請驗收補錄範圍」。續集請保留同一個工作區。只有文字設定時，重新合成的聲線可能有差異。
 
-## 給開發者
+## 命令列安裝與操作
 
 ### 先驗稿，不下載模型
 
@@ -99,7 +130,7 @@ python3 -B scripts/listen.py resolve "$WORK/duel-01/key.json" "$VOTES"
 
 ## 如何衡量速度與品質
 
-- `run` 用 [Qwen3-TTS VoiceDesign 和 Base](https://github.com/QwenLM/Qwen3-TTS#voice-design-then-clone) 建立及沿用原創聲線。[MLX Audio](https://github.com/Blaizzy/mlx-audio) 負責推論，[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 執行 SenseVoice 回讀。拼音、語速、音高和削波協助挑選，仍需人工聽懂人名、聲調、情緒和接話。
+- `run` 用 [Qwen3-TTS VoiceDesign 和 Base](https://github.com/QwenLM/Qwen3-TTS#voice-design-then-clone) 建立及沿用原創聲線。[MLX Audio](https://github.com/Blaizzy/mlx-audio) 負責推論，[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 執行 SenseVoice 回讀。試音時以語言辨識攔截非華語輸出。拼音、語速、音高和削波協助挑選，仍需人工聽懂人名、聲調、情緒和接話。
 - `remix` 可改候選、停頓、速度或電話效果，無須讀取語音模型。音訊處理依來源內容與效果參數重用已校驗的逐句結果。改台詞或重錄請使用 `run`。
 - 同一台機器執行下列指令即可分開量測。第一種基準測試用 16 句短測試音，三輪比較冷、熱快取的混音與輸出，逐一驗證 WAV。第二種會用實際模型跑首次生成、改選、調停頓與重錄，包含 Python 程序啟動、混音和檢查，輸出存到新目錄。兩者都不包含模型下載。
 
@@ -116,3 +147,8 @@ python3 -B scripts/listen.py resolve "$WORK/duel-01/key.json" "$VOTES"
 原始劇本、乾聲、候選、報表、對照表和聽評頁都可能含私人內容。放在倉庫之外。此專案僅收錄通用工具和虛構的示範人物，沒有內附權重或人物錄音。
 
 本倉庫原創程式與文件採 [MIT](LICENSE)。外部套件、模型及個別素材的使用條件由各自來源提供，請按實際用途查閱。[固定模型版本](scripts/models.json)與[套件清單](scripts/requirements.txt)可供核對。
+
+
+## 參與開發
+
+先看[實測條件和限制](docs/benchmarks.md)，或閱讀 [Skill 指令](SKILL.md)。有發音問題或能讓剪輯更快的做法，歡迎按[貢獻指南](CONTRIBUTING.md)提供一個可以重現的例子。

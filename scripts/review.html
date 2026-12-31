@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="逐句比較配音版本，在本機選聲並匯出評選結果。">
 <title>逐句盲聽 | Script Dub</title>
 <style>
@@ -23,15 +23,16 @@ body{width:min(940px,92%);margin:0 auto 2rem}
 header,footer,.line,.tools,nav,.choices,.clip{display:flex;align-items:center;gap:12px}
 header,footer,.line{justify-content:space-between}
 header{padding:24px 0;border-bottom:2px solid}
-header strong{font:700 1.25rem var(--time);letter-spacing:-.04em}
+header strong{display:flex;align-items:center;gap:12px;font:700 1.25rem var(--ui);letter-spacing:-.04em}
 small,label,p,#speaker{color:var(--soft)}
 small,.tools,p,label{font-size:.92rem}
 main{display:grid;grid-template-columns:160px minmax(0,1fr);gap:5%;padding:40px 0}
 #rail{padding-right:20px;border-right:1px solid var(--rule)}
 nav{display:block;max-height:52vh;overflow:auto;margin-top:12px}
-nav button{display:block;text-align:left;width:100%;border:0;padding:8px 12px;font:1rem var(--time)}
+nav button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:0;padding:8px 12px;font:1rem var(--time)}
+nav button .name{font:500 .93rem var(--ui);overflow-wrap:anywhere;min-width:0}
 nav button[aria-current=true]{box-shadow:inset 3px 0 var(--green);background:var(--tint)}
-.mark{float:right}
+.mark{margin-left:auto}
 #progress,#uid,time{font: .9rem var(--time);font-variant-numeric:tabular-nums}
 #uid{color:var(--soft)}
 #title,#speaker,#uid,h1{overflow-wrap:anywhere;min-width:0}
@@ -71,6 +72,7 @@ p{margin:12px 0}
   #rail label{display:none}
   nav{display:flex;gap:8px;margin:0;padding:4px;overflow:auto}
   nav button{flex:0 0 auto;width:auto;white-space:nowrap}
+  nav button .name{display:none}
   .mark{padding-left:4px}
   .clip{gap:8px;padding:8px 0}
   .play{gap:8px}
@@ -84,7 +86,7 @@ p{margin:12px 0}
   h1{margin:12px 0 16px}
 }
 </style>
-<header><strong>Script Dub</strong><span id="mode">逐句盲聽</span></header>
+<header><strong><img width="36" height="36" src="data:image/svg+xml;base64,LOGO_BASE64" alt="">Script Dub</strong><span id="mode">逐句盲聽</span></header>
 <noscript>這份試聽檔需要 JavaScript。請用瀏覽器開啟，不需要網路。</noscript>
 <main>
   <aside id="rail"><label>台詞順序</label><nav aria-label="選擇台詞" id="nav"></nav></aside>
@@ -294,6 +296,10 @@ if (data) {
   $('title').textContent = data.title;
   data.rows.forEach((row,i) => {
     const b = button($('nav'),String(i+1).padStart(2,'0'),() => show(i));
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = row.speaker;
+    b.append(name);
     const mark = document.createElement('span');
     mark.className = 'mark';
     b.append(mark);
